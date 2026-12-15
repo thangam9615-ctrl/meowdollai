@@ -1,3 +1,7 @@
 name = "telegram-movie-bot"
 main = "worker.js"
 compatibility_date = "2026-12-15"
+[[d1_databases]]
+binding = "DB"
+database_name = "movie_database"
+database_id = "4aaee5f0-e88b-4dfa-9f1f-d98510b68230"
