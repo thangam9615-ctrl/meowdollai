@@ -76,13 +76,15 @@ export default {
           return new Response("OK");
         }
 
-        const results = await env.DB.prepare(
-          `SELECT movie_name, file_id, file_type
-           FROM movies
-           WHERE lower(movie_name) LIKE lower(?)
-           ORDER BY id DESC
-           LIMIT 5`
-        ).bind(`%${query}%`).all();
+        const searchPattern = `%${query.trim().replace(/\s+/g, "%")}%`;
+
+const results = await env.DB.prepare(
+  `SELECT movie_name, file_id, file_type
+   FROM movies
+   WHERE replace(lower(movie_name), '_', ' ') LIKE lower(?)
+   ORDER BY id DESC
+   LIMIT 5`
+).bind(searchPattern).all();
 
         if (!results.results.length) {
           await telegram(env, "sendMessage", {
