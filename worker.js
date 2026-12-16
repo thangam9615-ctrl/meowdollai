@@ -83,7 +83,6 @@ const results = await env.DB.prepare(
    FROM movies
    WHERE replace(lower(movie_name), '_', ' ') LIKE lower(?)
    ORDER BY id DESC
-   LIMIT 5`
 ).bind(searchPattern).all();
 
         if (!results.results.length) {
