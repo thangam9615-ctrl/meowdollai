@@ -78,27 +78,31 @@ export default {
           return new Response("OK");
         }
 
-        const searchText = query
+        
+const searchText = query
   .toLowerCase()
-  .replace(/[^a-z0-9]+/g, "%")
-  .replace(/^%|%$/g, "");
+  .replace(/[^a-z0-9]+/g, " ")
+  .trim()
+  .replace(/\s+/g, " ");
 
-const searchPattern = `%${searchText}%`;
 const results = await env.DB.prepare(
   `SELECT movie_name, file_id, file_type
    FROM movies
-   WHERE replace(
+   WHERE lower(
      replace(
        replace(
-         replace(lower(movie_name), '_', ' '),
-         '@', ' '
+         replace(
+           replace(movie_name, '_', ' '),
+           '@', ' '
+         ),
+         char(39), ' '
        ),
-       char(39), ' '
-     ),
-     char(160), ' '
-   ) LIKE lower(?)
+       char(160), ' '
+     )
+   ) LIKE ?
    ORDER BY id DESC`
-).bind(searchPattern).all();
+).bind(`%${searchText}%`).all();
+
 
         if (!results.results.length) {
           await telegram(env, "sendMessage", {
