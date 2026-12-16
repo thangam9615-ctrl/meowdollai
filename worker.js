@@ -63,6 +63,7 @@ export default {
         }
 
         const results = await env.DB.prepare(
+          console.log("TELEGRAM UPDATE:", JSON.stringify(update));
           `SELECT movie_name, file_id, file_type
            FROM movies
            WHERE lower(movie_name) LIKE lower(?)
