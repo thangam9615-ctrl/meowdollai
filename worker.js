@@ -76,8 +76,12 @@ export default {
           return new Response("OK");
         }
 
-        const searchPattern = `%${query.trim().replace(/\s+/g, "%")}%`;
+        const searchText = query
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, "%")
+  .replace(/^%|%$/g, "");
 
+const searchPattern = `%${searchText}%`;
 const results = await env.DB.prepare(
   `SELECT movie_name, file_id, file_type
    FROM movies
