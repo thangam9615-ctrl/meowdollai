@@ -161,7 +161,10 @@ export default {
         }
 
         const searchText = normalizeText(query);
-
+await telegram(env, "sendMessage", {
+  chat_id: chatId,
+  text: `Search received: ${searchText}`
+});
         if (!searchText) {
           await telegram(env, "sendMessage", {
             chat_id: chatId,
