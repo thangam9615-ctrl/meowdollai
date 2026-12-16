@@ -171,44 +171,46 @@ export default {
           return new Response("OK");
         }
 
-        const movieExpression = sqlNormalized("m.movie_name");
-        const aliasExpression = sqlNormalized("a.alias");
+        
+const allMovies = await env.DB.prepare(`
+  SELECT
+    m.movie_name,
+    m.file_id,
+    m.file_type,
+    a.alias
+  FROM movies m
+  LEFT JOIN movie_aliases a
+    ON a.movie_id = m.id
+  ORDER BY m.id DESC
+`).all();
 
-        const results = await env.DB.prepare(`
-          SELECT
-            m.movie_name,
-            m.file_id,
-            m.file_type,
-            CASE
-              WHEN ${movieExpression} LIKE ?
-              THEN m.movie_name
-              ELSE COALESCE(
-                (
-                  SELECT a.alias
-                  FROM movie_aliases a
-                  WHERE a.movie_id = m.id
-                    AND ${aliasExpression} LIKE ?
-                  ORDER BY a.id
-                  LIMIT 1
-                ),
-                m.movie_name
-              )
-            END AS display_name
-          FROM movies m
-          WHERE ${movieExpression} LIKE ?
-             OR EXISTS (
-               SELECT 1
-               FROM movie_aliases a
-               WHERE a.movie_id = m.id
-                 AND ${aliasExpression} LIKE ?
-             )
-          ORDER BY m.id DESC
-        `).bind(
-          `%${searchText}%`,
-          `%${searchText}%`,
-          `%${searchText}%`,
-          `%${searchText}%`
-        ).all();
+const matchedMovies = new Map();
+
+for (const movie of allMovies.results) {
+  const movieName = normalizeText(movie.movie_name);
+  const aliasName = normalizeText(movie.alias);
+
+  const movieMatches = movieName.includes(searchText);
+  const aliasMatches = aliasName.includes(searchText);
+
+  if (movieMatches || aliasMatches) {
+    const displayName = aliasMatches && !movieMatches
+      ? movie.alias
+      : movie.movie_name;
+
+    if (!matchedMovies.has(movie.file_id)) {
+      matchedMovies.set(movie.file_id, {
+        ...movie,
+        display_name: displayName
+      });
+    }
+  }
+}
+
+const results = {
+  results: Array.from(matchedMovies.values())
+};
+
 
         if (!results.results.length) {
           await telegram(env, "sendMessage", {
