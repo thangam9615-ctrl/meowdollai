@@ -20,8 +20,9 @@ async function telegram(env, method, data) {
 
 function normalizeText(value) {
   return String(value || "")
+    .normalize("NFC")
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
     .trim()
     .replace(/\s+/g, " ");
 }
