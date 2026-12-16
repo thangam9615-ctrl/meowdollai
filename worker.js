@@ -95,28 +95,40 @@ if (!searchText) {
 }
 
 const results = await env.DB.prepare(
-  `SELECT movie_name, file_id, file_type
-   FROM movies
-   WHERE lower(
-     replace(
-       replace(
-         replace(
-           replace(
-             replace(
-               replace(movie_name, '_', ' '),
-               '@', ' '
-             ),
-             char(39), ' '
-           ),
-           char(160), ' '
-         ),
-         '-', ' '
-       ),
-       '.', ' '
-     )
-   ) LIKE ?
-   ORDER BY id DESC`
-).bind(`%${searchText}%`).all();
+  
+SELECT
+  m.movie_name,
+  m.file_id,
+  m.file_type,
+  CASE
+    WHEN ${movieExpression} LIKE ?
+    THEN m.movie_name
+    ELSE COALESCE(
+      (
+        SELECT a.alias
+        FROM movie_aliases a
+        WHERE a.movie_id = m.id
+          AND ${aliasExpression} LIKE ?
+        LIMIT 1
+      ),
+      m.movie_name
+    )
+  END AS display_name
+FROM movies m
+WHERE ${movieExpression} LIKE ?
+   OR EXISTS (
+     SELECT 1
+     FROM movie_aliases a
+     WHERE a.movie_id = m.id
+       AND ${aliasExpression} LIKE ?
+   )
+ORDER BY m.id DESC
+).bind(
+  `%${searchText}%`,
+  `%${searchText}%`,
+  `%${searchText}%`,
+  `%${searchText}%`
+).all();
 
 
 
