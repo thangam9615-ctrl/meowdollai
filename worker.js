@@ -37,8 +37,10 @@ export default {
         const caption = message.caption || "";
 
         const movieName = (caption || fileName)
-          .replace(/\.[^/.]+$/, "")
-          .trim();
+  .split(/\r?\n/)[0]
+  .replace(/\.[^/.]+$/, "")
+  .replace(/^[^a-zA-Z0-9]+/, "")
+  .trim();
 
         if (movieName) {
           await env.DB.prepare(
