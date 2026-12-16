@@ -79,11 +79,20 @@ export default {
         }
 
         
+
 const searchText = query
   .toLowerCase()
-  .replace(/[^a-z0-9]+/g, " ")
+  .replace(/[^\p{L}\p{N}]+/gu, " ")
   .trim()
   .replace(/\s+/g, " ");
+
+if (!searchText) {
+  await telegram(env, "sendMessage", {
+    chat_id: chatId,
+    text: "Please enter a valid movie name."
+  });
+  return new Response("OK");
+}
 
 const results = await env.DB.prepare(
   `SELECT movie_name, file_id, file_type
@@ -92,16 +101,23 @@ const results = await env.DB.prepare(
      replace(
        replace(
          replace(
-           replace(movie_name, '_', ' '),
-           '@', ' '
+           replace(
+             replace(
+               replace(movie_name, '_', ' '),
+               '@', ' '
+             ),
+             char(39), ' '
+           ),
+           char(160), ' '
          ),
-         char(39), ' '
+         '-', ' '
        ),
-       char(160), ' '
+       '.', ' '
      )
    ) LIKE ?
    ORDER BY id DESC`
 ).bind(`%${searchText}%`).all();
+
 
 
         if (!results.results.length) {
