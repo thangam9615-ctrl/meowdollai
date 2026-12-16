@@ -16,10 +16,14 @@ export default {
     try {
       const update = await request.json();
 
+      console.log("Update received:", Object.keys(update));
+
       // New movie uploaded to the channel
       const post = update.channel_post;
 
       if (post) {
+        console.log("Channel post received");
+
         const media = post.video || post.document;
 
         if (media) {
@@ -28,22 +32,31 @@ export default {
 
           const fileName = media.file_name || "";
           const caption = post.caption || "";
+
           const movieName = (caption || fileName)
             .replace(/\.[^/.]+$/, "")
             .trim();
 
+          console.log("Movie name:", movieName);
+
           if (movieName) {
-            await env.DB.prepare(
+            const result = await env.DB.prepare(
               `INSERT INTO movies (movie_name, file_id, file_type)
                VALUES (?, ?, ?)`
             ).bind(movieName, fileId, fileType).run();
+
+            console.log("Database insert result:", result);
+          } else {
+            console.log("No movie name found");
           }
+        } else {
+          console.log("No video or document found in channel post");
         }
 
         return new Response("OK");
       }
 
-      // Movie search from a user or group
+      // Movie search
       const message = update.message;
 
       if (message?.text) {
@@ -63,7 +76,6 @@ export default {
         }
 
         const results = await env.DB.prepare(
-          console.log("TELEGRAM UPDATE:", JSON.stringify(update));
           `SELECT movie_name, file_id, file_type
            FROM movies
            WHERE lower(movie_name) LIKE lower(?)
@@ -94,6 +106,7 @@ export default {
 
       return new Response("OK");
     } catch (error) {
+      console.error("Worker error:", error);
       return new Response("Error", { status: 500 });
     }
   }
