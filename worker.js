@@ -15,52 +15,53 @@ export default {
 
     try {
       const update = await request.json();
-
       console.log("Update received:", Object.keys(update));
 
-      // New movie uploaded to the channel
-      const post = update.channel_post;
+      // Channel posts and group messages
+      const message = update.channel_post || update.message;
 
-      if (post) {
-        console.log("Channel post received");
+      if (!message) {
+        return new Response("OK");
+      }
 
-        const media = post.video || post.document;
+      const chatId = message.chat.id;
 
-        if (media) {
-          const fileId = media.file_id;
-          const fileType = post.video ? "video" : "document";
+      // Save uploaded or forwarded movie files
+      const media = message.video || message.document;
 
-          const fileName = media.file_name || "";
-          const caption = post.caption || "";
+      if (media) {
+        const fileId = media.file_id;
+        const fileType = message.video ? "video" : "document";
 
-          const movieName = (caption || fileName)
-            .replace(/\.[^/.]+$/, "")
-            .trim();
+        const fileName = media.file_name || "";
+        const caption = message.caption || "";
 
-          console.log("Movie name:", movieName);
+        const movieName = (caption || fileName)
+          .replace(/\.[^/.]+$/, "")
+          .trim();
 
-          if (movieName) {
-            const result = await env.DB.prepare(
-              `INSERT INTO movies (movie_name, file_id, file_type)
-               VALUES (?, ?, ?)`
-            ).bind(movieName, fileId, fileType).run();
+        if (movieName) {
+          await env.DB.prepare(
+            `INSERT INTO movies (movie_name, file_id, file_type)
+             VALUES (?, ?, ?)`
+          ).bind(movieName, fileId, fileType).run();
 
-            console.log("Database insert result:", result);
-          } else {
-            console.log("No movie name found");
-          }
+          await telegram(env, "sendMessage", {
+            chat_id: chatId,
+            text: `✅ Saved: ${movieName}`
+          });
         } else {
-          console.log("No video or document found in channel post");
+          await telegram(env, "sendMessage", {
+            chat_id: chatId,
+            text: "Movie name missing. Please add a caption or filename."
+          });
         }
 
         return new Response("OK");
       }
 
-      // Movie search
-      const message = update.message;
-
-      if (message?.text) {
-        const chatId = message.chat.id;
+      // Search movies by text
+      if (message.text) {
         const query = message.text.trim();
 
         if (query === "/start") {
