@@ -86,16 +86,16 @@ const results = await env.DB.prepare(
   `SELECT movie_name, file_id, file_type
    FROM movies
    WHERE replace(
-  replace(
-    replace(
-      replace(lower(movie_name), '_', ' '),
-      '@', ' '
-    ),
-    char(39), ' '
-  ),
-  char(160), ' '
-) LIKE lower(?)
-      ORDER BY id DESC
+     replace(
+       replace(
+         replace(lower(movie_name), '_', ' '),
+         '@', ' '
+       ),
+       char(39), ' '
+     ),
+     char(160), ' '
+   ) LIKE lower(?)
+   ORDER BY id DESC`
 ).bind(searchPattern).all();
 
         if (!results.results.length) {
