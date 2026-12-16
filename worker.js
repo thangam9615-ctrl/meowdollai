@@ -95,7 +95,8 @@ const results = await env.DB.prepare(
   ),
   char(160), ' '
 ) LIKE lower(?)
-   ORDER BY id DESC
+      ORDER BY id DESC
+   LIMIT 5`
 ).bind(searchPattern).all();
 
         if (!results.results.length) {
