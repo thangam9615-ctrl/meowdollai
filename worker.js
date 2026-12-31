@@ -77,6 +77,14 @@ export default {
       }
 
       const chatId = message.chat.id;
+     const allowedGroupIds = (env.MOVIE_GROUP_IDS || "")
+  .split(",")
+  .map(id => id.trim())
+  .filter(Boolean);
+
+if (!allowedGroupIds.includes(String(chatId))) {
+  return new Response("OK");
+} 
 
       // Welcome new members
       if (message.new_chat_members) {
