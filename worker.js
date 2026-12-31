@@ -65,7 +65,14 @@ function cleanMovieCaption(rawCaption, fileName = "") {
 
   return cleaned.slice(0, 950) + "\n\nVENOM😈MOVIES";
 }
-
+function isForwardedMessage(message) {
+  return Boolean(
+    message.forward_origin ||
+    message.forward_from ||
+    message.forward_from_chat ||
+    message.forward_sender_name
+  );
+}
 function getMedia(message) {
   if (message.video) {
     return {
@@ -350,43 +357,60 @@ export default {
       const mediaInfo = getMedia(message);
 
       // Caption Cleaner for forwarded movie files.
-      if (mediaInfo && message.forward_origin) {
-        const fileName = mediaInfo.media.file_name || "";
-        const cleanedCaption = cleanMovieCaption(
-          message.caption || "",
-          fileName
-        );
+if (mediaInfo && isForwardedMessage(message)) {
+  const fileName = mediaInfo.media.file_name || "";
 
-        const copied = await telegram(env, "copyMessage", {
-          chat_id: chatId,
-          from_chat_id: chatId,
-          message_id: message.message_id,
-          caption: cleanedCaption
-        });
+  const cleanedCaption = cleanMovieCaption(
+    message.caption || "",
+    fileName
+  );
 
-        if (copied.ok && copied.result) {
-          const newMessageId = copied.result.message_id;
-          const copiedMediaInfo = getMedia(copied.result);
+  console.log("FORWARD DETECTED:", {
+    messageId: message.message_id,
+    mediaType: mediaInfo.fileType,
+    hasForwardOrigin: Boolean(message.forward_origin),
+    hasForwardFrom: Boolean(message.forward_from),
+    hasForwardFromChat: Boolean(message.forward_from_chat),
+    hasForwardSenderName: Boolean(message.forward_sender_name)
+  });
 
-          if (copiedMediaInfo) {
-            const copiedDetails = getMovieDetails(cleanedCaption, fileName);
+  const copied = await telegram(env, "copyMessage", {
+    chat_id: chatId,
+    from_chat_id: chatId,
+    message_id: message.message_id,
+    caption: cleanedCaption
+  });
 
-            await saveMovie(
-              env,
-              {
-                chat: { id: chatId },
-                message_id: newMessageId
-              },
-              copiedDetails.movieName || fileName || "Movie",
-              copiedDetails.aliases,
-              copiedMediaInfo.media.file_id,
-              copiedMediaInfo.fileType
-            );
-          }
-        }
+  console.log("COPY RESULT:", copied);
 
-        return new Response("OK");
-      }
+  if (copied.ok && copied.result) {
+    const newMessageId = copied.result.message_id;
+
+    const copiedDetails = getMovieDetails(
+      cleanedCaption,
+      fileName
+    );
+
+    await saveMovie(
+      env,
+      {
+        chat: { id: chatId },
+        message_id: newMessageId
+      },
+      copiedDetails.movieName || fileName || "Movie",
+      copiedDetails.aliases,
+      mediaInfo.media.file_id,
+      mediaInfo.fileType
+    );
+
+    console.log("CLEANED MOVIE SAVED:", newMessageId);
+
+  } else {
+    console.error("CAPTION CLEANER FAILED:", copied);
+  }
+
+  return new Response("OK");
+}
 
       // Movie upload and batch upload.
       if (mediaInfo) {
