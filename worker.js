@@ -81,7 +81,7 @@ export default {
   .split(",")
   .map(id => id.trim())
   .filter(Boolean);
-
+console.log("CHAT CHECK:", String(chatId), allowedGroupIds);
 if (!allowedGroupIds.includes(String(chatId))) {
   return new Response("OK");
 } 
