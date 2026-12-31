@@ -168,6 +168,16 @@ if (!allowedGroupIds.includes(String(chatId))) {
         if (query.startsWith("/")) {
           return new Response("OK");
         }
+        const greetingText = normalizeText(query);
+
+if (["hi", "hello", "hey", "வணக்கம்", "வணக்கம", "ஹாய்"].includes(greetingText)) {
+  await telegram(env, "sendMessage", {
+    chat_id: chatId,
+    text: "வணக்கம் நண்பரே! ❤️\n\nMovie பெயரை அனுப்புங்கள். உங்களுக்குத் தேவையான Movie இருந்தால் அனுப்புகிறேன். 🎬"
+  });
+
+  return new Response("OK");
+}
 
         const searchText = normalizeText(query);
 await telegram(env, "sendMessage", {
