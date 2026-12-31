@@ -355,6 +355,14 @@ export default {
       }
 
       const mediaInfo = getMedia(message);
+      console.log("MESSAGE DEBUG:", {
+  hasVideo: Boolean(message.video),
+  hasDocument: Boolean(message.document),
+  forwardOrigin: Boolean(message.forward_origin),
+  forwardFrom: Boolean(message.forward_from),
+  forwardFromChat: Boolean(message.forward_from_chat),
+  forwardSenderName: Boolean(message.forward_sender_name)
+});
 
       // Caption Cleaner for forwarded movie files.
 if (mediaInfo && isForwardedMessage(message)) {
